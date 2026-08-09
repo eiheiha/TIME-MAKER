@@ -72,8 +72,13 @@ export default function MeSheet() {
     const a = document.createElement("a");
     a.href = url;
     a.download = "timemaker-backup.json";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    // 给浏览器留出发起下载的时间，再清理 DOM 和 blob URL
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 200);
     showToast("已导出备份 JSON");
   };
 

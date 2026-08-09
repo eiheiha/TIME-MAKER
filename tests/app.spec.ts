@@ -85,8 +85,10 @@ test("记录详情：完成按钮返回首页", async ({ page }) => {
 
 test("我：数据备份触发 JSON 下载", async ({ page }) => {
   await page.getByRole("link", { name: "我" }).click();
-  const downloadPromise = page.waitForEvent("download", { timeout: 8000 });
   await page.getByText("数据备份").click();
+  await expect(page.getByText("数据备份与恢复")).toBeVisible();
+  const downloadPromise = page.waitForEvent("download", { timeout: 8000 });
+  await page.getByRole("button", { name: "导出" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain(".json");
 });
