@@ -355,3 +355,54 @@ button:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; bor
 .stats-legend-bar i { display: block; height: 100%; border-radius: 99px; }
 .stats-legend-val { text-align: right; font-size: 12px; font-weight: 700; color: var(--ink); min-width: 70px; }
 .stats-legend-val .t10 { display: block; margin-top: 1px; }
+
+/* ===== 通用子面板内容 ===== */
+.me-sheet-body { padding: 2px 0 4px; }
+.me-sheet-list { display: flex; flex-direction: column; }
+.me-sheet-list .li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.me-sheet-list .li:last-child { border-bottom: none; }
+
+/* AI 结果正文 */
+.ai-result-body { max-height: 52vh; overflow-y: auto; font-size: 13px; line-height: 1.7; color: var(--ink); padding: 4px 2px; }
+.ai-result-body p { margin: 0 0 8px; white-space: pre-wrap; }
+
+/* 长文本编辑器 */
+.review-editor { width: 100%; min-height: 160px; border: 1px solid var(--line2); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: var(--ink); resize: vertical; font-family: inherit; background: #fff; }
+.review-editor:focus { border-color: var(--peach); outline: none; }
+
+/* 标签管理 */
+.tag-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--peachS); color: #BE6238; border-radius: 99px; padding: 5px 6px 5px 11px; font-size: 12.5px; font-weight: 600; }
+.tag-x { border: none; background: rgba(190, 98, 56, .15); color: #BE6238; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.tag-x:active { transform: scale(.92); }
+
+/* 开关 */
+.switch { width: 46px; height: 27px; border-radius: 99px; background: var(--line2); position: relative; transition: background .2s; flex: none; cursor: pointer; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.switch.on { background: var(--sage); }
+.switch.on::after { transform: translateX(19px); }
+
+/* 主题选项 */
+.theme-opt { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; border: 1px solid var(--line2); border-radius: 14px; background: #fff; font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+.theme-opt.on { border-color: var(--peach); background: var(--peachS); color: #BE6238; }
+
+/* ===== 深色主题（轻量版） ===== */
+[data-theme="深色"] {
+  --cream: #211C19;
+  --cream2: #2A2420;
+  --card: #2E2824;
+  --ink: #F3EAE1;
+  --ink2: #D7C8BB;
+  --ink3: #9C8E81;
+  --line: #3A322D;
+  --line2: #4A3F38;
+  --peachS: #3A2A22;
+  --lilacS: #2C2740;
+  --sageS: #243029;
+  --butterS: #38301F;
+  --roseS: #3A2A2D;
+}
+[data-theme="深色"] .phone { background: var(--cream); }
+[data-theme="深色"] .tint-p { background: #3A2A22; }
+[data-theme="深色"] .tint-s { background: #243029; }
+[data-theme="深色"] .tint-lilac, [data-theme="深色"] .tint-l { background: #2C2740; }
+

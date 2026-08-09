@@ -6,6 +6,9 @@ import { useStore } from "@/lib/store";
 import BottomNav from "./BottomNav";
 import QuickRecordSheet from "./QuickRecordSheet";
 import AISheet from "./AISheet";
+import AIResult from "./AIResult";
+import LongReview from "./LongReview";
+import MeSheet from "./MeSheet";
 import DialogHost from "./DialogHost";
 import Icon from "./Icon";
 
@@ -41,6 +44,9 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
         <BottomNav />
         <QuickRecordSheet />
         <AISheet />
+        <AIResult />
+        <LongReview />
+        <MeSheet />
         <DialogHost />
         <div id="toast" className={toast ? "show" : ""}>
           {toast}

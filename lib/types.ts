@@ -108,6 +108,7 @@ export interface TimeBlock {
   color: ColorKey;
   done: boolean;
   custom: boolean;
+  review?: string;
 }
 
 export interface ProjectSub {

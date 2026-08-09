@@ -158,6 +158,7 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
   <symbol id="ic-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6.5 8v6l-3-1.5V13z"/></symbol>
   <symbol id="ic-chevron-up" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol>
   <symbol id="ic-chevron-down" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
 </defs>
 </svg>`;
 

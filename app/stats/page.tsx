@@ -147,7 +147,6 @@ export default function StatsPage() {
   const onTopTab = (t: TopTab) => {
     setTopTab(t);
     if (t === "daily") router.push("/");
-    if (t === "tags") showToast("标签统计即将上线");
   };
 
   const dateRangeText = "08.03 - 08.09";
@@ -196,12 +195,17 @@ export default function StatsPage() {
         </div>
       </div>
 
-      {/* 单日时长对比 */}
-      <Panel
-        title="单日时长对比"
-        expanded={expanded.compare}
-        onToggle={() => setExpanded((p) => ({ ...p, compare: !p.compare }))}
-      >
+      {/* 标签（科目）聚合视图 */}
+      {topTab === "tags" && <TagsView week={week} totals={totals} cats={CATEGORIES} />}
+
+      {/* 单日时长对比（分析视图） */}
+      {topTab !== "tags" && (
+        <>
+        <Panel
+          title="单日时长对比"
+          expanded={expanded.compare}
+          onToggle={() => setExpanded((p) => ({ ...p, compare: !p.compare }))}
+        >
         <div className="stats-chart-h">
           <ResponsiveContainer width="100%" height={200}>
             <AreaChart data={week} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
@@ -365,6 +369,8 @@ export default function StatsPage() {
           })}
         </div>
       </Panel>
+        </>
+      )}
 
       <div style={{ height: 20 }} />
     </div>
@@ -389,6 +395,81 @@ function Panel({
         <Icon name={expanded ? "ic-chevron-up" : "ic-chevron-down"} className="i16" />
       </button>
       {expanded && <div className="stats-card-b">{children}</div>}
+    </div>
+  );
+}
+
+function TagsView({
+  week,
+  totals,
+  cats,
+}: {
+  week: WeekRow[];
+  totals: ReturnType<typeof calcTotals>;
+  cats: typeof CATEGORIES;
+}) {
+  const data = totals.cats.filter((c) => c.value > 0);
+  const totalMins = data.reduce((a, c) => a + c.value, 0) || 1;
+  return (
+    <div>
+      <div className="sec">
+        <h3>标签 / 科目时长分布</h3>
+        <span className="t11 mut3">本周各科目累计投入（点「分析」看每日明细）</span>
+      </div>
+      <div className="c" style={{ margin: "0 14px 12px", padding: 14 }}>
+        <div className="stats-donut-wrap">
+          <div className="stats-donut">
+            <ResponsiveContainer width="100%" height={160}>
+              <PieChart>
+                <Pie
+                  data={data}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={58}
+                  outerRadius={72}
+                  paddingAngle={data.length > 1 ? 2 : 0}
+                  stroke="none"
+                >
+                  {data.map((d) => (
+                    <Cell key={d.name} fill={d.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="stats-donut-label">
+              <div className="t11 mut3">总时长</div>
+              <div className="t15 b7 num">{fmtCompact(totalMins)}</div>
+            </div>
+          </div>
+        </div>
+        <div className="stats-legend">
+          {data.map((d) => {
+            const pct = Math.round((d.value / totalMins) * 1000) / 10;
+            const count = week.reduce((a, r) => a + ((r[d.name] as number) > 0 ? 1 : 0), 0);
+            return (
+              <div key={d.name} className="stats-legend-row">
+                <div className="stats-dot" style={{ background: d.color }}>
+                  {d.name.slice(0, 1)}
+                </div>
+                <div className="stats-legend-info">
+                  <div className="stats-legend-name">
+                    <span>{d.name}</span>
+                    <span className="stats-legend-cnt">({count}次)</span>
+                  </div>
+                  <div className="stats-legend-bar">
+                    <i style={{ width: `${pct}%`, background: d.color }} />
+                  </div>
+                </div>
+                <div className="stats-legend-val">
+                  <div>{fmtMin(d.value)}</div>
+                  <div className="t10 mut3">{pct.toFixed(1)}%</div>
+                </div>
+                <Icon name="ic-right" className="i14" />
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

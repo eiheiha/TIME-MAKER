@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import Icon from "@/components/Icon";
 import TuanTuan from "@/components/TuanTuan";
@@ -32,10 +33,12 @@ export default function MePage() {
   const user = useStore((s) => s.user);
   const setUser = useStore((s) => s.setUser);
   const ai = useStore((s) => s.ai);
-  const setAIKey = useStore((s) => s.setAIKey);
   const exportData = useStore((s) => s.exportData);
   const showToast = useStore((s) => s.showToast);
   const prompt = useStore((s) => s.prompt);
+  const router = useRouter();
+  const setPlanTab = useStore((s) => s.setPlanTab);
+  const openMeSheet = useStore((s) => s.openMeSheet);
 
   const doExport = () => {
     const json = exportData();
@@ -57,20 +60,48 @@ export default function MePage() {
     }
   };
 
-  const editKey = async () => {
-    const k = await prompt({
-      title: `AI 模块 · 当前服务商 ${ai.provider}\n粘贴 API Key（仅存本机）`,
-      defaultValue: ai.key,
-    });
-    if (k !== null) {
-      setAIKey(k);
-      showToast(k ? "已保存 Key · 自备 API 已启用" : "已切换为演示模式");
+  const onGrid = (nm: string) => {
+    switch (nm) {
+      case "数据备份":
+        openMeSheet("数据备份");
+        break;
+      case "项目/标签":
+        openMeSheet("项目/标签");
+        break;
+      case "提醒设置":
+        openMeSheet("提醒设置");
+        break;
+      case "外观主题":
+        openMeSheet("外观主题");
+        break;
+      case "分类管理":
+        openMeSheet("分类管理");
+        break;
+      case "计划":
+        router.push("/plan");
+        break;
+      case "行为链":
+        setPlanTab("node");
+        router.push("/plan");
+        break;
+      default:
+        showToast(`「${nm}」开发中`);
     }
   };
 
-  const onGrid = (nm: string) => {
-    if (nm === "数据备份") doExport();
-    else showToast(`打开 ${nm}（演示）`);
+  const onQuick = (nm: string) => {
+    if (nm === "通知栏") {
+      openMeSheet("提醒设置");
+      return;
+    }
+    showToast(`${nm} 为 App 端原生能力，Web 预览暂不支持`);
+  };
+
+  const onOther = (nm: string) => {
+    if (nm === "意见反馈") openMeSheet("意见反馈");
+    else if (nm === "帮助手册") openMeSheet("帮助手册");
+    else if (nm === "关于") openMeSheet("关于");
+    else showToast(`「${nm}」开发中`);
   };
 
   return (
@@ -102,7 +133,7 @@ export default function MePage() {
         type="button"
         className="c"
         style={{ margin: "0 14px 12px", padding: 0, overflow: "hidden", width: "100%", textAlign: "left" }}
-        onClick={editKey}
+        onClick={() => openMeSheet("ai")}
       >
         <div className="me-ai">
           <div className="me-ai-l">
@@ -151,7 +182,7 @@ export default function MePage() {
               key={nm}
               type="button"
               className="me-row"
-              onClick={() => showToast(`打开 ${nm}（演示）`)}
+              onClick={() => onQuick(nm)}
             >
               <Icon name={ic} className="i18" style={{ stroke: "var(--ink2)" }} />
               <div className="me-row-t">
@@ -173,7 +204,7 @@ export default function MePage() {
               key={nm}
               type="button"
               className="me-row"
-              onClick={() => showToast(`打开 ${nm}（演示）`)}
+              onClick={() => onOther(nm)}
             >
               <Icon name={ic} className="i18" style={{ stroke: "var(--ink2)" }} />
               <div className="me-row-t">

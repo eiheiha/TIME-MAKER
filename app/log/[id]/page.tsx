@@ -11,6 +11,7 @@ export default function LogDetailPage() {
   const blocks = useStore((s) => s.blocks);
   const toggleBlockDone = useStore((s) => s.toggleBlockDone);
   const showToast = useStore((s) => s.showToast);
+  const openReview = useStore((s) => s.openReview);
 
   const block = blocks.find((b) => b.id === id);
 
@@ -88,7 +89,7 @@ export default function LogDetailPage() {
         type="button"
         className="btn sm soft"
         style={{ margin: "0 14px 11px", width: "auto" }}
-        onClick={() => showToast("写长复盘（演示）")}
+        onClick={() => block && openReview(block.id)}
       >
         写长复盘 →
       </button>

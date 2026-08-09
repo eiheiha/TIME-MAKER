@@ -41,6 +41,10 @@ interface UIState {
   aiAttachment: { name: string; sub: string } | null;
   aiEntries: PlanEntry[];
   aiMessages: ChatMsg[];
+  aiThinking: boolean;
+  aiResult: string | null;
+  reviewOpen: string | null;
+  meSheet: string | null;
   toast: string | null;
 }
 
@@ -63,6 +67,7 @@ interface Actions {
   deleteMemo: (id: string) => void;
   toggleMemoPin: (id: string) => void;
   toggleTag: (id: string) => void;
+  removeTag: (id: string) => void;
   prompt: (opts: {
     title: string;
     placeholder?: string;
@@ -83,6 +88,17 @@ interface Actions {
   removeAIAttachment: () => void;
   toggleAIEntry: (id: string) => void;
   addAIChat: (text: string) => void;
+  addAIReply: (text: string) => void;
+  showAIResult: (text: string) => void;
+  closeAIResult: () => void;
+  openReview: (id: string) => void;
+  closeReview: () => void;
+  saveReview: (id: string, text: string) => void;
+  openMeSheet: (name: string) => void;
+  closeMeSheet: () => void;
+  addReference: (r: Omit<ReferenceSubject, "id">) => void;
+  removeReference: (id: string) => void;
+  addResource: (r: Omit<Resource, "id">) => void;
   addAIPlan: () => void;
   focusStart: (taskName: string, minutes: number) => void;
   focusPause: () => void;
@@ -125,6 +141,10 @@ const initialUI: UIState = {
     { id: "cm1", role: "me", text: "明早9点背单词1小时，下午写论文2小时，晚上8点跑步40分钟" },
     { id: "cm2", role: "ai", text: "识别到 3 条，确认就加入计划 👇（没识别对的，点右侧 ✓ 可去掉）" },
   ],
+  aiThinking: false,
+  aiResult: null,
+  reviewOpen: null,
+  meSheet: null,
   toast: null,
 };
 
@@ -211,6 +231,12 @@ export const useStore = create<StoreState>()(
             : [...s.selectedTagIds, id],
         })),
 
+      removeTag: (id) =>
+        set((s) => ({
+          tags: s.tags.filter((t) => t.id !== id),
+          selectedTagIds: s.selectedTagIds.filter((x) => x !== id),
+        })),
+
       prompt: (opts) =>
         new Promise<string | null>((resolve) => {
           dialogResolver = resolve;
@@ -273,7 +299,10 @@ export const useStore = create<StoreState>()(
 
       setAIMode: (mode) => set((s) => ({ ai: { ...s.ai, mode } })),
       setAIProvider: (provider) => set((s) => ({ ai: { ...s.ai, provider } })),
-      setAIKey: (key) => set((s) => ({ ai: { ...s.ai, key } })),
+      setAIKey: (key) =>
+        set((s) => ({
+          ai: { ...s.ai, key, mode: key ? "own" : "demo" },
+        })),
 
       uploadAIFile: (name) => {
         set({
@@ -299,17 +328,64 @@ export const useStore = create<StoreState>()(
           aiMessages: [
             ...s.aiMessages,
             { id: uid("cm"), role: "me", text },
-            {
-              id: uid("cm"),
-              role: "ai",
-              text: "收到～已记录到你的计划，到点会提醒你 ✅",
-            },
           ],
         })),
 
+      addAIReply: (text) =>
+        set((s) => ({
+          aiMessages: [
+            ...s.aiMessages,
+            { id: uid("cm"), role: "ai", text },
+          ],
+        })),
+
+      showAIResult: (text) => set({ aiResult: text, aiThinking: false }),
+      closeAIResult: () => set({ aiResult: null }),
+
+      openReview: (id) => set({ reviewOpen: id }),
+      closeReview: () => set({ reviewOpen: null }),
+      saveReview: (id, text) =>
+        set((s) => ({
+          blocks: s.blocks.map((b) =>
+            b.id === id ? { ...b, review: text } : b
+          ),
+          reviewOpen: null,
+        })),
+
+      openMeSheet: (name) => set({ meSheet: name }),
+      closeMeSheet: () => set({ meSheet: null }),
+
+      addReference: (r) =>
+        set((s) => ({
+          reference: [...s.reference, { ...r, id: uid("ref") }],
+        })),
+      removeReference: (id) =>
+        set((s) => ({
+          reference: s.reference.filter((r) => r.id !== id),
+        })),
+
+      addResource: (r) =>
+        set((s) => ({
+          resources: [...s.resources, { ...r, id: uid("res") }],
+        })),
+
       addAIPlan: () => {
-        set({ sheet: null });
-        get().showToast("已添加计划到时间轴");
+        set((s) => {
+          const checked = s.aiEntries.filter((e) => e.checked);
+          if (checked.length === 0) return { sheet: null };
+          const additions: DayPlanItem[] = checked.map((e) => ({
+            id: uid("dp"),
+            time: e.time,
+            name: e.label.split(" · ")[0] || e.label,
+            importance: "norm" as const,
+            done: false,
+          }));
+          return {
+            sheet: null,
+            dayPlan: [...additions, ...s.dayPlan],
+          };
+        });
+        get().showToast("已添加勾选的计划到今日时间轴");
       },
 
       focusStart: (taskName, minutes) => {

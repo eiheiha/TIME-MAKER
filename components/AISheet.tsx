@@ -3,8 +3,12 @@
 import { Fragment, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStore } from "@/lib/store";
+import { callAI, AIError } from "@/lib/ai";
 import Icon from "./Icon";
 import TuanTuan from "./TuanTuan";
+
+const SYSTEM_PROMPT =
+  "你是「团团」，一个温柔的时间规划助手，专门帮正在备考公务员（国考 / 广东省考 / 陕西省考）的用户规划学习时间。用简洁、鼓励的中文回答，可适当用 emoji。用户用一句话描述想安排的事，你给出清晰、可执行的计划建议（含时间段与科目），必要时追问关键信息。";
 
 export default function AISheet() {
   const sheet = useStore((s) => s.sheet);
@@ -17,14 +21,45 @@ export default function AISheet() {
   const removeAIAttachment = useStore((s) => s.removeAIAttachment);
   const toggleAIEntry = useStore((s) => s.toggleAIEntry);
   const addAIChat = useStore((s) => s.addAIChat);
+  const addAIReply = useStore((s) => s.addAIReply);
   const addAIPlan = useStore((s) => s.addAIPlan);
+  const ai = useStore((s) => s.ai);
+  const showToast = useStore((s) => s.showToast);
 
   const open = sheet === "ai";
   const [asType, setAsType] = useState<"计划" | "实际">("计划");
   const [dateChip, setDateChip] = useState<"今天" | "未来" | "过去">("今天");
   const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const checkedCount = aiEntries.filter((e) => e.checked).length;
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || loading) return;
+    setDraft("");
+    addAIChat(text); // 仅加入用户消息
+    const useReal = !!(ai.key && ai.provider);
+    if (!useReal) {
+      addAIReply("演示模式未配置 Key～先在「我的 → AI 模块」粘贴你的自备 Key，团团就能真帮你联网规划啦 ✨");
+      return;
+    }
+    setLoading(true);
+    try {
+      const reply = await callAI({
+        provider: ai.provider,
+        key: ai.key,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: "user", content: text }],
+      });
+      addAIReply(reply || "（团团没有返回内容，换个说法试试）");
+    } catch (e) {
+      const msg = e instanceof AIError ? e.message : "调用失败，请稍后重试";
+      addAIReply("⚠️ " + msg);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const keyActivate = (fn: () => void) => ({
     role: "button" as const,
@@ -142,6 +177,12 @@ export default function AISheet() {
                   </div>
                 </div>
               ))}
+              {loading && (
+                <div className="bubble ai">
+                  <TuanTuan name="tt-hello" size={22} />
+                  <div className="t12">团团思考中…</div>
+                </div>
+              )}
             </div>
 
             <div className="list" style={{ borderTop: "1px solid var(--line)", marginTop: 4 }}>
@@ -174,17 +215,16 @@ export default function AISheet() {
                 placeholder="再跟团团说说想安排什么…"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !loading) send();
+                }}
               />
               <button
                 type="button"
                 className="sendbtn"
                 aria-label="发送"
-                onClick={() => {
-                  if (draft.trim()) {
-                    addAIChat(draft.trim());
-                    setDraft("");
-                  }
-                }}
+                disabled={loading}
+                onClick={send}
               >
                 <Icon name="ic-sparkle" className="i18" style={{ stroke: "#fff" }} />
               </button>

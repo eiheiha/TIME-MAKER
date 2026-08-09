@@ -3,10 +3,16 @@
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { daysUntil } from "@/lib/calc";
+import { callAI, AIError } from "@/lib/ai";
+import type { ColorKey } from "@/lib/types";
 import Icon from "@/components/Icon";
 import TuanTuan from "@/components/TuanTuan";
 
+const COLORS: ColorKey[] = ["peach", "lilac", "butter", "sage", "rose", "brown", "clay"];
 const IMP_LABEL: Record<string, string> = { must: "必须", imp: "重要", norm: "常规" };
+
+const REPLAN_SYSTEM =
+  "你是「团团」，公务员备考规划助手。根据用户给出的参考方案、考试节点与每日配额，输出具体、可执行的未来 7 天每日计划（含时间段、科目、时长），并简述调整理由。用中文，可带 emoji。";
 
 export default function PlanPage() {
   const reference = useStore((s) => s.reference);
@@ -25,9 +31,58 @@ export default function PlanPage() {
   const toggleDayPlanDone = useStore((s) => s.toggleDayPlanDone);
   const showToast = useStore((s) => s.showToast);
   const prompt = useStore((s) => s.prompt);
+  const ai = useStore((s) => s.ai);
+  const showAIResult = useStore((s) => s.showAIResult);
+  const addResource = useStore((s) => s.addResource);
 
   const [cd, setCd] = useState(113);
   useEffect(() => setCd(daysUntil("2026-11-29")), []);
+
+  const [replanning, setReplanning] = useState(false);
+
+  const replan = async () => {
+    if (!(ai.key && ai.provider)) {
+      showToast("先到「我的 → AI 模块」配置自备 Key，团团才能真重排");
+      return;
+    }
+    setReplanning(true);
+    try {
+      const refText = reference
+        .map((r) => `${r.name}：${r.course}（每日配额 ${r.dailyQuota}）`)
+        .join("\n");
+      const userMsg =
+        "我正在备考公务员（国考 11/29、广东省考 12 月上旬、陕西省考 3 月中旬）。当前参考方案：\n" +
+        refText +
+        "\n\n请根据近期节点和每日配额，给我一份接下来 7 天的可执行每日计划（含时间段、科目、时长），并说明调整理由。";
+      const reply = await callAI({
+        provider: ai.provider,
+        key: ai.key,
+        system: REPLAN_SYSTEM,
+        messages: [{ role: "user", content: userMsg }],
+        maxTokens: 1500,
+      });
+      showAIResult(reply || "（团团没有返回内容）");
+    } catch (e) {
+      showAIResult("⚠️ " + (e instanceof AIError ? e.message : "调用失败，请稍后重试"));
+    } finally {
+      setReplanning(false);
+    }
+  };
+
+  const addMyRes = async () => {
+    const name = await prompt({ title: "资料名称", placeholder: "如：某机构真题卷" });
+    if (!name || !name.trim()) return;
+    const sub = (await prompt({ title: "说明", placeholder: "如：科目 / 用途" })) ?? "";
+    addResource({
+      name: name.trim(),
+      time: "自选时间",
+      sub: sub.trim() || "我的资料",
+      color: COLORS[resources.length % COLORS.length],
+      official: false,
+      remind: false,
+    });
+    showToast("已添加资料");
+  };
 
   return (
     <div style={{ paddingBottom: 8 }}>
@@ -65,9 +120,10 @@ export default function PlanPage() {
           type="button"
           className="btn sm soft"
           style={{ marginTop: 12, width: "100%" }}
-          onClick={() => showToast("让团团重新规划（演示）")}
+          onClick={replan}
+          disabled={replanning}
         >
-          让团团重新规划 / 调整方案
+          {replanning ? "团团规划中…" : "让团团重新规划 / 调整方案"}
         </button>
       </div>
 
@@ -219,7 +275,7 @@ export default function PlanPage() {
             type="button"
             className="btn sm ghost"
             style={{ margin: "0 14px 12px", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-            onClick={() => showToast("添加我的资料（演示）")}
+            onClick={addMyRes}
           >
             <Icon name="ic-plus" className="i15" style={{ stroke: "var(--peach)" }} />
             <span>添加我的资料</span>
