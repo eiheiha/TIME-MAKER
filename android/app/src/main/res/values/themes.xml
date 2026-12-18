@@ -1,0 +1,8 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 应用主题：Material3 无 ActionBar，配合 Compose 全屏绘制 -->
+    <style name="Theme.TimeMaker" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:navigationBarColor">@color/cream</item>
+        <item name="android:windowBackground">@color/cream</item>
+    </style>
+</resources>
